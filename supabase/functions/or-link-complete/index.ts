@@ -542,12 +542,15 @@ Deno.serve(
       // processed), so the integrator can see the number at connection
       // time and watch it rise rather than discover parking only when a
       // customer complains. Same filter the re-drive block below uses.
-      const { count: parkedItemCount } = await serviceClient
+      const { count: parkedItemCount, error: parkedErr } = await serviceClient
         .from("quiltt_webhook_inbox")
-        .select("id", { count: "exact", head: true })
+        .select("event_id", { count: "exact", head: true })
         .eq("subaccount_id", subaccountId)
         .is("processed_at", null)
         .not("opk_deferred_at", "is", null);
+      if (parkedErr) {
+        console.warn("[or-link-complete] parked count failed:", parkedErr.message);
+      }
 
       // Atomic connect flow (audit 2026-05-21 finding N6): when
       // ATOMIC_CONFIRM_REQUIRED=true the consumer must call
