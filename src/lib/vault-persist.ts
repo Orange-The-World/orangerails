@@ -1075,6 +1075,26 @@ export async function migrateAndPersistRotatedVault(args: RotateVaultArgs): Prom
   // silently replacing the key that was meant to survive; that is more code
   // and more to get right on a self-custody path, not less.
   //
+  // DOCUMENTED HERE (OR-T1977, auditor finding): sig key regeneration is NOT
+  // the primary mechanism that removes co-admin access on this path. That
+  // already happened at lines 721-737 (OR-T1949): every wrapped_data_keys row
+  // under this owner's workspace key was deleted before the meta write. By the
+  // time ensurePqcKeypairs() regenerates both keypairs on the next unlock,
+  // there are no co-admin grant rows left to verify against sig_public_key.
+  //
+  // What regeneration adds beyond the delete: if workspace_key_id was null and
+  // the delete above was skipped, or if a grant row was inserted concurrently
+  // between that delete and this write, the new sig_public_key means those rows
+  // fail loadAdminSubkeys signature verification rather than consuming a dead
+  // keypair silently. RecoveryResult.pqcKeysReplaced reports "a key was
+  // replaced" to the recovery screen; the owner should re-invite any co-admins
+  // after recovery completes.
+  //
+  // This is a narrower instance of the already-accepted, already-rare
+  // all-or-nothing cost above (still needs an AES-GCM tag failure on one
+  // specific secret during a recovery). Not fixed here; tracked as an open
+  // fast follow on OR-T1977.
+
   // A dead secret is deliberately left in place rather than nulled. It is
   // unreadable either way, and ensurePqcKeypairs() overwrites all four columns
   // when it regenerates on the next unlock. Nothing consumes a secret without
