@@ -181,3 +181,13 @@ verify_jwt = false
 # service_role for this rpc, and it is where a rate limit will attach.
 [functions.or-agent-invite-redeem]
 verify_jwt = false
+
+# --- Ed25519 key-proof auth (agent proves key possession, no prior JWT) -------
+# or-agent-token-refresh is called by agents whose JWT has expired. The caller
+# proves identity via Ed25519 signature; there is no JWT to present at the
+# gateway. Leaving the gate on would make the endpoint unreachable for exactly
+# the callers it exists to serve. The function's own Ed25519 verification is
+# the credential.
+[functions.or-agent-token-refresh]
+verify_jwt = false  # This function issues a new JWT to an agent that proves it holds its key.
+                    # Callers may have expired JWTs, so Supabase gateway auth is skipped.
