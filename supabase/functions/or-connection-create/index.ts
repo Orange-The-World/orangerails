@@ -92,12 +92,15 @@ Deno.serve(wrapSentryHandler(async (req: Request) => {
       .select('opk_public')
       .eq('id', subaccountId)
       .maybeSingle();
-    const { count: parkedItemCount } = await ctx.serviceClient
+    const { count: parkedItemCount, error: parkedErr } = await ctx.serviceClient
       .from('quiltt_webhook_inbox')
-      .select('id', { count: 'exact', head: true })
+      .select('event_id', { count: 'exact', head: true })
       .eq('subaccount_id', subaccountId)
       .is('processed_at', null)
       .not('opk_deferred_at', 'is', null);
+    if (parkedErr) {
+      console.warn('[or-connection-create] parked count failed:', parkedErr.message);
+    }
 
     return jsonResponse(
       {
